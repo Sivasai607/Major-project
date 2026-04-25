@@ -1,0 +1,42 @@
+{% extends 'index.html' %}
+
+{% block navbar %}
+    <ul class="navbar-nav ml-auto">
+      <li class="nav-item">
+         <a class="nav-link" href="{{url_for('index')}}" style="color: white;">Home</a>
+      </li>
+      <li class="nav-item active">
+            <a class="nav-link" href="{{url_for('about')}}" style="color: yellow;">About</a>
+      </li>
+      <li class="nav-item">
+            <a class="nav-link" href="{{url_for('register')}}" style="color: white;">Register</a>
+      </li>
+      <li class="nav-item">
+            <a class="nav-link" href="{{url_for('login')}}" style="color: white;">Login</a>
+      </li>
+    </ul>
+{% endblock %}
+
+{% block content %}
+   <div class="about_section layout_padding">
+      <div class="row" style="margin-top: -50px;">
+         <div class="col-6" style="padding: 40px;">
+            <img src="static/images/cotton-4220654_1920.jpg" class="about_img" style="width: 80%; height: auto;">
+        </div>        
+
+        <div class="col-6" style="padding: 20px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); margin-left: -50px;">
+         <h1 class="about_taital_1" style="color: #333; font-size: 32px; font-weight: 600; margin-bottom: 20px;">
+             About the Project
+         </h1>
+         <p class="about_text" style="text-align: justify; color: #555; font-size: 16px; line-height: 1.6; padding-right: -10px;">
+             The project focuses on predicting cotton crop yield using machine learning techniques. Two datasets are utilized: synthetic data, which simulates various agricultural scenarios, and field data, representing real-world conditions. These datasets include various features such as environmental factors, soil quality, and crop management practices, all of which are essential for accurate yield predictions.
+             <br><br>
+             The project employs several machine learning algorithms, including Multi Linear Regression, Support Vector Machine (SVM), Random Forest, LightGBM, Neural Networks, Decision Tree, and another instance of Random Forest. Each algorithm is tested and compared based on its performance in predicting cotton yield, with the aim of identifying the most effective model for this specific agricultural application.
+             <br><br>
+             By using these advanced machine learning models, the project aims to provide reliable and accurate yield predictions, offering farmers insights that can help optimize resource allocation, improve crop management, and enhance productivity. This approach offers a modern solution to agricultural forecasting, enabling better decision-making and increased efficiency in cotton farming.
+         </p>
+     </div>     
+        
+      </div>
+   </div>
+{% endblock %}

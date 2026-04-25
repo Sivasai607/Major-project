@@ -1,0 +1,111 @@
+{% extends 'index.html' %}
+
+{% block navbar %}
+    <ul class="navbar-nav ml-auto">
+        <li class="nav-item active">
+            <a class="nav-link" href="{{url_for('home')}}" style="color: white;">Home</a>
+        </li>
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="color: yellow;">
+                Prediction
+            </a>
+            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                <a class="dropdown-item" href="{{url_for('prediction')}}" style="color: green;">Predict Yield</a>
+                <a class="dropdown-item" href="{{url_for('classification')}}" style="color: green;">Classification</a>
+            </div>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{url_for('index')}}" style="color: white;">Logout</a>
+        </li>
+    </ul>
+{% endblock %}
+
+{% block content %}
+    <div class="contact_section layout_padding" style="margin-top: -100px;">
+        <div class="container">
+            <div class="row">
+                <div class="col-sm-12">
+                    <center>
+                        {% if prediction %}
+                            <h1 style="color: white;">
+                                <div style="background-color: rgba(0, 0, 0, 0.568); width: 600px;">
+                                    Predicted crop Yeild is <b style="color: yellow;">{{prediction}}(Kg per ha)</b></h1>
+                                </div>
+                        {% endif %}
+                    </center>
+                    
+                    <h1 class="contact_taital" style="color: white;">Enter data</h1>
+                    <div class="bulit_icon"><img src="/static/images/bulit-icon.png"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-fluid" style="margin-top: -30px;">
+            <div class="contact_section_2">
+                <div class="row">
+                    <div class="col-md-12">
+                        <form action="{{url_for('prediction')}}" method="post">
+                            <div class="mail_section_1">
+
+                                <input type="number" step="0.0000001" name="inp1" class="mail_text" placeholder="Temperature" required>
+                                <input type="number" step="0.0000001" name="inp2" class="mail_text" placeholder="Rainfall" required>
+                                <input type="number" step="0.0000001" name="inp3" class="mail_text" placeholder="Soil Moisture" required>
+                                <input type="number" step="0.0000001" name="inp4" class="mail_text" placeholder="Fertilizer Application" required>
+                                <input type="number" step="0.0000001" name="inp5" class="mail_text" placeholder="Irrigation" required>
+
+                        
+                                <!-- <label for="inp6">Irrigation Method:</label> -->
+                                <select name="inp6" class="mail_text" required>
+                                    <option value="0">Drip Irrigation</option>
+                                    <option value="1">Flood Irrigation</option>
+                                    <option value="2">Sprinkler Irrigation</option>
+                                </select>
+                                <input type="number" step="0.0000001" name="inp7" class="mail_text" placeholder=" GDD" required>
+                                
+                                <input type="number" step="0.0000001" name="inp8" class="mail_text" placeholder="Land Area" required>
+
+                                <!-- <label for="inp9">Pest Control Method:</label> -->
+                                <select name="inp9" class="mail_text" required>
+                                    <option value="0">Chemical Control</option>
+                                    <option value="1">Integrated Pest Management (IPM)</option>
+                                </select>
+
+                              
+                                <!-- <label for="inp10">Cotton Type:</label> -->
+                                <select name="inp10" class="mail_text" required>
+                                    <option value="0">Organic Cotton</option>
+                                    <option value="1">Conventional Cotton</option>
+                                    <option value="2">Hybrid Cotton</option>
+                                    <option value="3">Transgenic Cotton</option>
+                                </select>
+
+                                <!-- <label for="inp11">Farming Practice:</label> -->
+                                <select name="inp11" class="mail_text" required>
+                                    <option value="0">Conventional Farming</option>
+                                    <option value="1">Organic Farming</option>
+                                </select>
+
+                                <!-- <label for="inp12">Soil Type:</label> -->
+                                <select name="inp12" class="mail_text" required>
+                                    <option value="0">Loamy Soil</option>
+                                    <option value="1">Clay Soil</option>
+                                    <option value="2">Sandy Soil</option>
+                                </select>
+
+                                <!-- <label for="inp13">Harvesting Method:</label> -->
+                                <select name="inp13" class="mail_text" required>
+                                    <option value="0">Manual Harvesting</option>
+                                    <option value="1">Mechanical Harvesting</option>
+                                </select>
+
+                                <center>
+                                    <button type="submit" class="btn btn-info" style="margin-top: 20px; width: 30%;">Submit</button><br><br>
+                                </center>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

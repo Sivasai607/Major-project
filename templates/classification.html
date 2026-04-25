@@ -1,0 +1,67 @@
+{% extends 'index.html' %}
+
+{% block navbar %}
+    <ul class="navbar-nav ml-auto">
+        <li class="nav-item active">
+            <a class="nav-link" href="{{url_for('home')}}" style="color: white;">Home</a>
+        </li>
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="color: yellow;">
+                Prediction
+            </a>
+            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                <a class="dropdown-item" href="{{url_for('prediction')}}" style="color: green;">Predict Yield</a>
+                <a class="dropdown-item" href="{{url_for('classification')}}" style="color: green;">Classification</a>
+            </div>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{url_for('index')}}" style="color: white;">Logout</a>
+        </li>
+    </ul>
+{% endblock %}
+
+{% block content %}
+    <div class="contact_section layout_padding" style="margin-top: 10px;">
+        <div class="container">
+            <div class="row">
+                <div class="col-sm-12">
+                    <center>
+                        {% if image_prediction %}
+                            <h1 style="color: white;">
+                                <div style="background-color: rgba(0, 0, 0, 0.568); width: 600px;">
+                                    Image Prediction: <b style="color: yellow;">{{image_prediction}}</b></h1>
+                                </div>
+                            <!-- Correct image path using url_for -->
+                            <img src="{{ url_for('static', filename='uploads/' + file_path) }}" width="300" height="300" style="margin-left: 450px;">
+                        {% endif %}
+
+                        {% if error %}
+                            <h2 style="color: red;">{{ error }}</h2>
+                        {% endif %}
+                    </center>
+                    <h1 class="contact_taital" style="color: white;">Upload Image for Classification</h1>
+                    <div class="bulit_icon"><img src="/static/images/bulit-icon.png"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid" style="margin-top: -30px;">
+        <div class="contact_section_2">
+            <div class="row">
+                <div class="col-md-12">
+                    <form action="{{url_for('classification')}}" method="post" enctype="multipart/form-data">
+                        <div id="classification_inputs" style="display:block;">
+                            <label for="file">Upload Image:</label>
+                            <input type="file" name="file" class="mail_text" accept="image/*" required>
+                        </div>
+
+                        <center>
+                            <button type="submit" class="btn btn-info" style="margin-top: 20px; width: 30%;">Submit</button><br><br>
+                        </center>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
