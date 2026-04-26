@@ -1,4 +1,5 @@
-from flask import Flask,render_template,redirect,request
+from flask import Flask, render_template, redirect, request
+from werkzeug.utils import secure_filename
 import joblib
 
 # mysql-connector-python can fail to import in some environments (path length, missing deps)
@@ -12,6 +13,7 @@ except Exception as err:
 from sklearn.preprocessing import LabelEncoder
 
 import os
+import sys
 import numpy as np
 import pandas as pd
 
@@ -19,19 +21,31 @@ import pandas as pd
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.ensemble import RandomForestRegressor
 
-# TensorFlow is optional, image class prediction works only if installed
-try:
+# TensorFlow is optional; image class prediction works only if installed
+try
+
+:
     from tensorflow.keras.models import load_model
-    from tensorflow.keras.preprocessing import image
 except Exception as err:
     load_model = None
-    image = None
     print(f"Warning: TensorFlow import failed; image classification features disabled: {err}")
+
+# Pillow is required for image preprocessing
+try:
+    from PIL import Image
+    pil_available = True
+except Exception as err:
+    Image = None
+    pil_available = False
+    print(f"Warning: Pillow import failed; image classification disabled: {err}")
 
 app = Flask(__name__)
 app.secret_key = 'cotton'
 
-app.config['UPLOAD_FOLDER'] = 'static/uploads'
+print(f"Running Flask with Python executable: {sys.executable}")
+print(f"Pillow available: {pil_available}")
+
+app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 
 # Try to connect to MySQL, but allow app to start even if connection fails
 if mysql is None:
@@ -262,28 +276,54 @@ grid_search = GridSearchCV(
 grid_search.fit(X_train, y_train)
 
 # Save the trained model for future use
-model_path = 'Models/Random_Forest.joblib'
+model_path = os.path.join(app.root_path, 'Models', 'Random_Forest.joblib')
 os.makedirs(os.path.dirname(model_path), exist_ok=True)
 joblib.dump(grid_search.best_estimator_, model_path)
 
 # Load your pre-trained image classification model if TensorFlow is available
-IMAGE_MODEL_PATH = 'cotton_disease_model.h5'
+IMAGE_MODEL_PATHS = [
+    os.path.join(app.root_path, 'cotton_disease_model.h5'),
+    os.path.join(app.root_path, 'Models', 'cotton_disease_model.h5'),
+]
 image_classification_model = None
-if load_model is None or image is None:
-    print("Warning: TensorFlow or Keras preprocessing unavailable; image classification disabled.")
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+
+def _find_image_model_path():
+    for path in IMAGE_MODEL_PATHS:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _load_image_classification_model():
+    global image_classification_model
+    if image_classification_model is not None:
+        return True
+    if load_model is None or not pil_available:
+        return False
+    loaded_path = _find_image_model_path()
+    if not loaded_path:
+        return False
+    try:
+        image_classification_model = load_model(loaded_path)
+        print(f"Image classification model loaded from {loaded_path}")
+        return True
+    except Exception as err:
+        print(f"Warning: Could not load image classification model from {loaded_path}: {err}")
+        image_classification_model = None
+        return False
+
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+if load_model is None or not pil_available:
+    print("Warning: TensorFlow or Pillow unavailable; image classification disabled.")
     image_classification_model = None
 else:
-    if os.path.exists(IMAGE_MODEL_PATH):
-        try:
-            image_classification_model = load_model(IMAGE_MODEL_PATH)
-            print(f"Image classification model loaded from {IMAGE_MODEL_PATH}")
-        except Exception as err:
-            print(f"Warning: Could not load image classification model from {IMAGE_MODEL_PATH}: {err}")
-            print("Image classification features will not work until a compatible model is provided.")
-            image_classification_model = None
-    else:
-        print(f"Warning: Image classification model file not found at {IMAGE_MODEL_PATH}")
-        image_classification_model = None
+    # Try loading the model at startup, but still allow the app to start
+    _load_image_classification_model()
 
 # Define image class labels (adjust as per your classes)
 class_labels = ['Diseased Cotton Leaf', 'Diseased Cotton Plant', 
@@ -343,12 +383,7 @@ def prediction():
     return render_template('prediction.html')
 
 
-from flask import Flask, render_template, request
-import numpy as np
-import os
-
-# Ensure this is set to a valid directory in your system
-app.config['UPLOAD_FOLDER'] = 'static/uploads'  # Path to save the uploaded images
+# app.config['UPLOAD_FOLDER'] is already configured above
 
 
 @app.route('/classification', methods=['GET', 'POST'])
@@ -356,20 +391,6 @@ def classification():
     """
     Route for image classification.
     """
-    global image_classification_model
-    if image_classification_model is None:
-        if load_model is None or image is None:
-            return render_template('classification.html', error="Image classification unavailable: TensorFlow/Keras not installed. Install with 'pip install tensorflow'.")
-        if os.path.exists(IMAGE_MODEL_PATH):
-            try:
-                image_classification_model = load_model(IMAGE_MODEL_PATH)
-                print(f"Loaded image classification model at runtime from {IMAGE_MODEL_PATH}")
-            except Exception as err:
-                print(f"Error loading image classification model: {err}")
-                return render_template('classification.html', error=f"Could not load image model: {err}")
-        else:
-            return render_template('classification.html', error=f"Image classification model file not found at {IMAGE_MODEL_PATH}")
-
     if request.method == 'POST':
         if 'file' not in request.files:
             return render_template('classification.html', error="No file part in the request.")
@@ -378,44 +399,68 @@ def classification():
         
         if file.filename == '':
             return render_template('classification.html', error="No file selected for uploading.")
-        
-        if file:
-            # Save the uploaded image to the server
-            file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-            file.save(file_path)
-            print(f"File saved to: {file_path}")  # Debugging line
-            
-            # Preprocess the image for classification
-            img = image.load_img(file_path, target_size=(224, 224))  # Resize image to match model input
-            img_array = image.img_to_array(img) / 255.0  # Normalize the image
-            img_array = np.expand_dims(img_array, axis=0)  # Add batch dimension
-            
-            # Perform prediction using the image classification model
-            try:
-                prediction = image_classification_model.predict(img_array)
-                print(f"Prediction: {prediction}")  # Debugging line
-            except Exception as err:
-                print(f"Error during image model prediction: {err}")
-                return render_template('classification.html', error=f"Image model inference failed: {err}. Ensure the model expects a single input tensor with shape (224,224,3), or retrain a compliant model.")
-            
-            # Get the predicted class index
-            try:
-                class_index = np.argmax(prediction, axis=1)[0]
-            except Exception as err:
-                print(f"Error getting class index: {err}")
-                return render_template('classification.html', error=f"Unexpected prediction output shape: {err}. Received prediction={prediction}.")
 
-            image_prediction = class_labels[class_index]  # Get the corresponding class label
-            
-            # Render the classification result
-            return render_template(
-                'classification.html',
-                image_prediction=image_prediction,
-                file_path=file.filename,  # Just send the filename to display
-                prediction=True  # Flag to indicate the prediction was made
-            )
-    
+        filename = secure_filename(file.filename)
+        if filename == '':
+            return render_template('classification.html', error="Invalid file name.")
+
+        if not allowed_file(filename):
+            return render_template('classification.html', error="Unsupported file type. Use PNG, JPG, JPEG, or GIF.")
+
+        # Save the uploaded image to the server
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+        file.save(file_path)
+        print(f"File saved to: {file_path}")  # Debugging line
+
+        if not _load_image_classification_model():
+                model_hint = (
+                    "Image classification model unavailable. "
+                    "Place 'cotton_disease_model.h5' in the app root or Models/ folder."
+                )
+                return render_template(
+                    'classification.html',
+                    error=model_hint,
+                    file_path=filename,
+                    prediction=False
+                )
+        # Preprocess the image for classification using Pillow
+        if not pil_available:
+            return render_template('classification.html', error="Pillow is not installed in the running Python environment. Install pillow and restart the app.", file_path=filename)
+        try:
+            img = Image.open(file_path).convert('RGB')
+            img = img.resize((224, 224))
+            img_array = np.array(img) / 255.0
+            img_array = np.expand_dims(img_array, axis=0)
+        except Exception as err:
+            print(f"Error preprocessing image: {err}")
+            return render_template('classification.html', error=f"Could not preprocess image: {err}", file_path=filename)
+
+        # Perform prediction using the image classification model
+        try:
+            prediction = image_classification_model.predict(img_array)
+            print(f"Prediction: {prediction}")  # Debugging line
+        except Exception as err:
+            print(f"Error during image model prediction: {err}")
+            return render_template('classification.html', error=f"Image model inference failed: {err}. Ensure the model expects a single input tensor with shape (224,224,3), or retrain a compliant model.", file_path=filename)
+        
+        # Get the predicted class index
+        try:
+            class_index = np.argmax(prediction, axis=1)[0]
+        except Exception as err:
+            print(f"Error getting class index: {err}")
+            return render_template('classification.html', error=f"Unexpected prediction output shape: {err}. Received prediction={prediction}.", file_path=filename)
+
+        image_prediction = class_labels[class_index]  # Get the corresponding class label
+        
+        # Render the classification result
+        return render_template(
+            'classification.html',
+            image_prediction=image_prediction,
+            file_path=filename,
+            prediction=True
+        )
+
     return render_template('classification.html')
 
 # -------------------------- Run the App --------------------------

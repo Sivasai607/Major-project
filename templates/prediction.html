@@ -32,10 +32,11 @@
                                     Predicted crop Yeild is <b style="color: yellow;">{{prediction}}(Kg per ha)</b></h1>
                                 </div>
                         {% endif %}
+
+                        {% if error %}
+                            <h2 style="color: red;">{{ error }}</h2>
+                        {% endif %}
                     </center>
-                    
-                    <h1 class="contact_taital" style="color: white;">Enter data</h1>
-                    <div class="bulit_icon"><img src="/static/images/bulit-icon.png"></div>
                 </div>
             </div>
         </div>

@@ -6,8 +6,8 @@ from tensorflow.keras.preprocessing.image import ImageDataGenerator
 from tensorflow.keras.optimizers import Adam
 
 # Change these paths to your dataset directories
-train_dir = 'dataset/image_train'
-val_dir = 'dataset/image_val'
+train_dir = os.path.join('Dataset', 'image_train')
+val_dir = os.path.join('Dataset', 'image_val')
 
 img_size = (224, 224)
 batch_size = 16
@@ -64,4 +64,4 @@ model.fit(
 
 output_path = 'cotton_disease_model.h5'
 model.save(output_path)
-print(f'Saved compatible model to {output_path}')
+print(f'Saved compatible model to {os.path.abspath(output_path)}')

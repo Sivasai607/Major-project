@@ -35,6 +35,13 @@
                             <img src="{{ url_for('static', filename='uploads/' + file_path) }}" width="300" height="300" style="margin-left: 450px;">
                         {% endif %}
 
+                        {% if file_path and not image_prediction %}
+                            <div style="margin-top: 20px;">
+                                <h2 style="color: white;">Uploaded image preview:</h2>
+                                <img src="{{ url_for('static', filename='uploads/' + file_path) }}" width="300" height="300" style="margin-left: 450px;">
+                            </div>
+                        {% endif %}
+
                         {% if error %}
                             <h2 style="color: red;">{{ error }}</h2>
                         {% endif %}
